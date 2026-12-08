@@ -182,7 +182,7 @@ test('a picture is never fetched from the server\'s own neighbours', function ()
         'https://127.0.0.1/a.jpg', 'https://localhost/a.jpg', 'https://10.0.0.5/a.jpg', 'https://172.16.0.1/a.jpg',
         'https://192.168.1.2/a.jpg', 'https://169.254.169.254/latest/meta-data', 'https://0.0.0.0/a.jpg',
         'https://100.64.0.1/a.jpg', 'https://192.0.0.170/a.jpg', 'https://198.18.0.1/a.jpg',
-        'https://[::1]/a.jpg', 'https://[::ffff:127.0.0.1]/a.jpg', 'https://[fe80::1]/a.jpg', 'https://[fc00::1]/a.jpg',
+        'https://[::1]/a.jpg', 'https://[::ffff:127.0.0.1]/a.jpg', 'https://[::ffff:7f00:1]/a.jpg', 'https://[::127.0.0.1]/a.jpg', 'https://[fe80::1]/a.jpg', 'https://[fc00::1]/a.jpg',
         'https://[64:ff9b::7f00:1]/a.jpg', 'https://[2002:7f00:1::1]/a.jpg', 'https://[2001:0:4136::1]/a.jpg',
         'https://printer.local/a.jpg', 'https://box.localhost/a.jpg',
     ] as $url) {
@@ -205,6 +205,9 @@ test('a picture is never fetched from the server\'s own neighbours', function ()
     assertEquals(t('address.private'), $refused('64:ff9b::a00:1'), 'a name that is 10.0.0.1 through NAT64');
     assertEquals(t('address.private'), $refused('93.184.215.14', '169.254.169.254'), 'one inward among public ones');
     assertEquals('called', $refused('93.184.215.14', '2606:4700::1111'), 'public, called');
+    // An IPv4 address written as IPv6 is refused even when it is public: PHP 8.1 and 8.2's filters
+    // took ::ffff:127.0.0.1 for public (CI, ed2dd30), so the whole range goes by its bytes.
+    assertTrue(!PublicAddress::public('::ffff:8.8.8.8'), 'a mapped address, refused whatever it maps');
     assertTrue(PublicAddress::public('100.128.0.1') && PublicAddress::public('100.63.255.255'), 'the shared range\'s neighbours are public');
 });
 

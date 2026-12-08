@@ -55,3 +55,15 @@ test('original uploads are outside the web root, and only variants are public', 
 // directory, and the reason is recorded on the constant itself rather than asserted here.
 // A test that in_array()s a literal against a compile-time constant cannot fail — PHPStan
 // says so outright — so it reads as coverage while proving nothing.
+
+// D-307: llms.txt is served from disk, and a text/plain answer with no charset was read as
+// Windows-1252 by a browser ("PoÄetna"). Apache is told inside Boxlet's own block, which an
+// update replaces; nginx is told by the README (`charset utf-8;`), as no file of ours reaches it.
+test('Apache serves .txt files as UTF-8, inside the block an update replaces', function () {
+    $htaccess = (string) file_get_contents(dirname(__DIR__) . '/public/.htaccess');
+    $block = substr($htaccess, (int) strpos($htaccess, '# BEGIN Boxlet'), (int) strpos($htaccess, '# END Boxlet') - (int) strpos($htaccess, '# BEGIN Boxlet'));
+
+    assertTrue(str_contains($block, "<IfModule mod_mime.c>\n    AddCharset UTF-8 .txt\n</IfModule>"), 'the charset rule inside BEGIN/END Boxlet');
+    $readme = (string) file_get_contents(dirname(__DIR__) . '/tools/release/README.md');
+    assertTrue(str_contains($readme, '`charset utf-8;`'), 'the README tells nginx the same');
+});

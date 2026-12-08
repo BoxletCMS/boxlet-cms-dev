@@ -274,7 +274,9 @@ It gets there by leaving things out, and by keeping what it can:
 
 - PHP 8.1 or newer, with pdo, mbstring, fileinfo, json and session
 - MySQL or MariaDB (recommended), or SQLite for a small single site
-- Apache with `mod_rewrite` (which is what cPanel runs), or nginx
+- Apache with `mod_rewrite` (which is what cPanel runs), or nginx. On nginx, put
+  `charset utf-8;` in the site's `server` block, or `llms.txt` shows letters such as č as
+  odd characters (Boxlet's `.htaccess` does this for Apache).
 - Imagick for AVIF. Without it Boxlet uses GD and serves WebP.
 
 That's ordinary shared hosting. The installer checks all of it, and names anything that's

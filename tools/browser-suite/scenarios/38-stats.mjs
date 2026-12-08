@@ -30,7 +30,8 @@ export default {
       await page.waitForFunction(() => /Location database in use/.test(document.querySelector('[data-geo-in-use]').textContent)
         || !!document.querySelector('[data-geo-notice].notice-error:not([hidden])'), { timeout: 180000 }).catch(() => {});
     }
-    const geo = await page.$eval('#statistics', (el) => el.textContent.replace(/\s+/g, ' ').match(/Location database in use, from [0-9-]+\./)?.[0] ?? '');
+    // The date as the admin writes dates since D-306 (1 Dec 2026), so no one format is assumed.
+    const geo = await page.$eval('#statistics', (el) => el.textContent.replace(/\s+/g, ' ').match(/Location database in use, from [^.]+\./)?.[0] ?? '');
     const said = await page.$$eval('.notice', (els) => els.map((e) => e.textContent.trim()).join(' | '));
     report.verdict(hadDatabase ? 'the country database is in use' : 'the download button puts the country database in use', geo !== '', `${geo} ${said}`);
 

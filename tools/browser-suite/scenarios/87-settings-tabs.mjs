@@ -43,7 +43,8 @@ export default {
       }
     }
     report.verdict('each tab pressed opens its own address and is the one marked',
-      tabs.length === 6 && wrong.length === 0, JSON.stringify({ tabs, wrong }));
+      // Seven since D-306 added Forms (Turnstile).
+      tabs.length === 7 && wrong.length === 0, JSON.stringify({ tabs, wrong }));
 
     await page.goto(`${BASE}/admin/settings/ai`, { waitUntil: 'networkidle2' });
     const ai = [];

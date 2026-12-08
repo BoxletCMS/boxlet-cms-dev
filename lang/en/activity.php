@@ -87,6 +87,9 @@ return [
     'activity.page.ai_drafted' => 'An AI client saved a draft of “:name”',
     'activity.media.ai_added' => 'An AI client added the picture “:name”',
     'activity.design.ai_added' => 'An AI client kept the design “:name”',
+    'activity.menu.ai_created' => 'An AI client created the menu “:name”',
+    'activity.menu.ai_edited' => 'An AI client changed the items of “:name”',
+    'activity.design.ai_header_saved' => 'An AI client changed the header and footer',
     'activity.message.webhook_failed' => 'A message through “:name” did not reach its web address, and is kept to be sent again',
 
     'activity.design.saved' => 'Published how the site looks',

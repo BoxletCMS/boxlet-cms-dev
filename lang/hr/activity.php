@@ -89,6 +89,9 @@ return [
     'activity.page.ai_drafted' => 'AI klijent spremio je nacrt stranice „:name“',
     'activity.media.ai_added' => 'AI klijent dodao je sliku „:name“',
     'activity.design.ai_added' => 'AI klijent spremio je dizajn „:name“',
+    'activity.menu.ai_created' => 'AI klijent izradio je izbornik „:name“',
+    'activity.menu.ai_edited' => 'AI klijent promijenio je stavke izbornika „:name“',
+    'activity.design.ai_header_saved' => 'AI klijent promijenio je zaglavlje i podnožje',
     'activity.message.webhook_failed' => 'Poruka putem obrasca „:name“ nije stigla na web-adresu i čuva se za ponovno slanje',
 
     'activity.design.saved' => 'Objavljen izgled web-stranice',

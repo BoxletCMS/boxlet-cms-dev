@@ -1,0 +1,25 @@
+rules:
+  - id: boxlet-mcp-gate
+    languages: [php]
+    severity: ERROR
+    message: >-
+      An MCP tool called without asking first whether this key is offered it. McpTools::call does
+      what it is told; McpTools::offers is the one place a key's level decides what it may do (a
+      key that reads, writes or publishes, PLAN.md D-291, D-303). Every call goes through
+      `if (!$tools->offers($name, $key)) { return ...; }` with the same name and key.
+    metadata:
+      category: security
+      cwe: "CWE-862: Missing Authorization"
+      boxlet: "PLAN.md D-303"
+    patterns:
+      - pattern: $TOOLS->call($NAME, $ARGS, $KEY)
+      - metavariable-regex:
+          metavariable: $TOOLS
+          # Matched from the start of the receiver's text: $tools, $this->tools, new McpTools(...).
+          regex: '(?i).*tools'
+      - pattern-not-inside: |
+          if (!$TOOLS->offers($NAME, $KEY)) {
+              ...
+              return ...;
+          }
+          ...

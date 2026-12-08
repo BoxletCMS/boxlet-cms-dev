@@ -157,7 +157,8 @@ testBothDrivers('a form speaks its page\'s language, and only on a page of that 
 // D-303: an MCP upload address, which curl reaches and no browser session does, guarded by its
 // one-time token, its key, its Origin check and its limit (McpUploadController; mcp_security_test).
 test('only the form route, the MCP endpoint and an MCP upload address are sent without the session\'s CSRF token', function () {
-    $bootstrap = (string) file_get_contents(dirname(__DIR__) . '/app/bootstrap.php');
+    // The route table, in its own file since D-306.
+    $bootstrap = (string) file_get_contents(dirname(__DIR__) . '/app/routes.php');
     preg_match_all('~->visitorPost\(\'([^\']+)\'~', $bootstrap, $routes);
 
     assertEquals(['/form/{id:\d+}', '/mcp', '/mcp/upload/{token:bxu_[0-9a-f]{48}}'], $routes[1], 'routes exempt from the CSRF check');

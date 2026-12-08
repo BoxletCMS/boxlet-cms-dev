@@ -193,6 +193,8 @@ final class SettingsController
         return match ($params['tab'] ?? '') {
             'languages' => $this->render('languages', ['languages' => Locales::all($db), 'addable' => Locales::addable($db)]),
             'mail' => $this->render('mail', ['scripts' => ['mail-settings.js']] + MailController::panel($this->container)),
+            // What protects every form, and Cloudflare Turnstile (D-306).
+            'forms' => $this->render('forms', \App\Modules\Forms\TurnstileController::panel($this->container)),
             'account' => $this->render('account', [
                 'styles' => ['admin-two-step.css'],
                 'twoStep' => $this->twoStep(),
@@ -203,7 +205,7 @@ final class SettingsController
                 'values' => $this->stored(),
                 'maintenanceOn' => $this->container->get('maintenance')->isOn(),
                 // The page cache (D-053): on unless switched off, and how many pages it holds.
-                'pageCache' => ['on' => Settings::get($db, 'page_cache', '1') !== '0', 'count' => PageCache::count()],
+                'pageCache' => ['on' => Settings::get($db, 'page_cache', '1') !== '0', 'kept' => PageCache::kept(), 'zone' => \App\Support\Dates::zone($db)],
             ]),
             default => throw new \LogicException('No settings tab ' . ($params['tab'] ?? '') . '; the route admits only the tabs here.'),
         };

@@ -144,3 +144,44 @@ test('a page answered from the cache is still counted in the statistics', functi
     assertEquals(2, $views(), 'the second, from the cache');
     removeTree($cache . '/pages');
 });
+
+// D-306, the owner: "admin vidi npr samo broj 2, ne zna što je zapravo keširano". Each kept page
+// is listed by its address and the time it was kept; one is let go alone, by a POST that leaves
+// the others, and all of them still go with Clear now.
+test('the kept pages are listed by address, newest first, and one is let go without the others', function () use ($on) {
+    $storage = freshCache();
+    PageCache::after(visit('/about'), $storage, 200, 'text/html', 'a', $on);
+    PageCache::after(visit('/services', 'GET', ['HTTPS' => 'on']), $storage, 200, 'text/html', 'b', $on);
+    $about = '';
+    foreach (glob(tmpPath('page-cache/cache/pages') . '/*.html') ?: [] as $file) {
+        if (file_get_contents($file) === 'a') {
+            touch($file, time() - 60);
+            $about = basename($file, '.html');
+        }
+    }
+    $kept = PageCache::kept();
+    assertEquals(['https://example.test/services', 'http://example.test/about'], array_column($kept, 'address'), 'by address, the newest first');
+    assertTrue(abs($kept[1]['kept'] - (time() - 60)) <= 1, 'with the time each was kept');
+
+    // A day old is no longer handed out, so it is not listed as kept.
+    foreach (glob(tmpPath('page-cache/cache/pages') . '/*.html') ?: [] as $file) {
+        if (file_get_contents($file) === 'b') {
+            touch($file, time() - PageCache::MAX_AGE - 1);
+        }
+    }
+    assertEquals(['http://example.test/about'], array_column(PageCache::kept(), 'address'), 'what would not be handed out is not listed');
+
+    PageCache::after(visit('/services'), $storage, 200, 'text/html', 'c', $on);
+    // The owner's Remove is a POST to the admin that empties nothing else.
+    PageCache::after(visit('/admin/cache/forget', 'POST'), $storage, 302, 'text/html', '', $on);
+    assertEquals(2, count(PageCache::kept()), 'the POST that lets one go empties nothing by itself');
+    PageCache::forget($about);
+    assertEquals(['http://example.test/services'], array_column(PageCache::kept(), 'address'), 'the one let go, the other kept');
+    assertEquals(null, served(visit('/about'), $storage), 'and it is no longer handed out');
+    assertEquals('c', served(visit('/services'), $storage), 'the other still is');
+    PageCache::forget('../../storage/database');
+    assertEquals(1, count(PageCache::kept()), 'a name that is not one does nothing');
+
+    PageCache::clear();
+    assertEquals([], glob(tmpPath('page-cache/cache/pages') . '/*') ?: [], 'Clear now leaves neither pages nor their addresses');
+});

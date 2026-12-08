@@ -157,3 +157,18 @@ test('the Updates screen says the file is optional, where the release is, and ne
     assertTrue(!str_contains($body, 'name="unconfirmed" value="1" checked'), 'ticked by default');
     removeTree($root);
 });
+
+// D-306: the second way to update is folded to its title until the owner opens it, and the
+// title is what opens it.
+test('the Updates screen folds "From a file" to its title, closed until opened', function () {
+    [$root, $db] = oldSite();
+    createAdmin($db, 'owner@example.com', 'correct horse battery staple');
+    $_SESSION['admin_id'] = (int) ($db->one('SELECT id FROM admin')['id'] ?? 0);
+    $body = dispatch('/admin/updates', null, 'GET', [], '203.0.113.10', updatesSite($root, [], tmpPath('none.zip')))->body;
+    $at = strpos($body, '<details class="panel panel-fold">');
+    assertTrue($at !== false, 'a folding panel, closed: no open attribute');
+    $summary = strpos($body, '<summary><h2>' . e(t('updates.file_title')) . '</h2>', (int) $at);
+    assertTrue($summary !== false, 'its summary is the title');
+    assertTrue((int) strpos($body, 'id="package"', (int) $at) > (int) $summary, 'the file field inside it');
+    removeTree($root);
+});

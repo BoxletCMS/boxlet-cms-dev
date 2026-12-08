@@ -49,7 +49,11 @@ testBothDrivers('the panel\'s script is answered in JSON: how far, in words, and
     assertEquals('installed', $step['phase'] ?? null, 'one piece for a small file, and it is in use');
     assertContains('Location database in use', (string) ($step['inUse'] ?? ''), 'the panel\'s sentence for it');
     assertContains('It knows countries', (string) ($step['inUse'] ?? ''), 'and which');
-    assertEquals(t('stats.geo_installed'), $step['message'] ?? null, 'what it means, for a country database');
+    // What it means, for a country database, and which one it is by DB-IP's build day (D-306):
+    // the first database on the site, so not "the one already in use".
+    $built = App\Support\AdminLang::date(new DateTimeImmutable('@1788220800'));
+    assertEquals(t('stats.geo_installed') . ' ' . t('stats.geo_version', ['date' => $built]), $step['message'] ?? null, 'what it means, and which database');
+    assertContains($built, (string) ($step['inUse'] ?? ''), 'the in-use sentence dated as the admin writes a date');
     assertEquals('HR', App\Modules\Stats\Geo::place((string) TestSite::$env['STORAGE_PATH'], '198.51.100.9')->country, 'the database is in use');
 });
 
@@ -85,4 +89,21 @@ testBothDrivers('opened part-way down, the panel shows how far it is and carries
     assertContains('Fetching the city database', $page, 'in words');
     assertContains('assets/geo-download.js', $page, 'the script on the page');
     geoPress('/admin/settings/statistics/cities/cancel', true);
+});
+
+// D-306, the owner: "klik na Update the country database ... ne prikazuje na kraju neki info na
+// koju verziju je napravljen update". Fetched again while DB-IP has nothing newer, the panel says
+// so, with the date, rather than the same words as a new one.
+testBothDrivers('a database fetched again while there is no newer one says it is the one already in use', function (string $driver) {
+    statsSite($driver);
+    geoStorage();
+    $fetch = fakeFetch(smallDatabase());
+    geoPress('/admin/settings/statistics/countries', true, $fetch);
+    geoPress('/admin/settings/statistics/cities/step', true, $fetch);
+
+    geoPress('/admin/settings/statistics/countries', true, $fetch);
+    $step = json_decode(geoPress('/admin/settings/statistics/cities/step', true, $fetch)->body, true);
+    $built = App\Support\AdminLang::date(new DateTimeImmutable('@1788220800'));
+    assertEquals('installed', $step['phase'] ?? null, 'fetched and in use again');
+    assertEquals(t('stats.geo_version_same', ['date' => $built]), $step['message'] ?? null, 'said to be the one still in use, and only that');
 });

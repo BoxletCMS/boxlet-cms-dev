@@ -36,7 +36,7 @@ function mcpKeys(App\Core\Db $db): array
 function mcpFootprint(App\Core\Db $db): array
 {
     $counts = [];
-    foreach (['pages', 'page_drafts', 'menus', 'menu_items', 'media', 'mcp_uploads', 'settings', 'activity', 'design_library'] as $table) {
+    foreach (['pages', 'page_drafts', 'menus', 'menu_items', 'media', 'mcp_uploads', 'settings', 'activity', 'design_library', 'snippets'] as $table) {
         $counts[$table] = (int) ($db->one("SELECT COUNT(*) AS n FROM {$table}")['n'] ?? 0);
     }
     $counts['settings_text'] = crc32(json_encode($db->all('SELECT `key`, value_json FROM settings ORDER BY `key`')) ?: '');
@@ -76,7 +76,7 @@ testBothDrivers('every tool answers to the keys it is listed to, and to no other
     // Each level holds the one below it, so the publishing key's list is every tool there is.
     assertEquals([], array_diff_key($listed['read'], $listed['write']), 'what reads, writes too');
     assertEquals([], array_diff_key($listed['write'], $listed['publish']), 'what writes, publishes too');
-    assertEquals(18, count($listed['publish']), 'every tool: 8 that read, 7 that write, 3 that publish');
+    assertEquals(20, count($listed['publish']), 'every tool: 9 that read, 7 that write, 4 that publish');
     foreach ($listed['read'] as $name => $annotations) {
         assertTrue(($annotations['readOnlyHint'] ?? null) === true, "{$name}: a read key is offered only what reads");
     }
@@ -86,7 +86,8 @@ testBothDrivers('every tool answers to the keys it is listed to, and to no other
     // What has no draft, and is seen at once, is only for the key that publishes (D-303).
     $publishing = array_values(array_diff(array_keys($listed['publish']), array_keys($listed['write'])));
     sort($publishing);
-    assertEquals(['publish_page', 'save_menu', 'set_header_footer'], $publishing, 'the publishing tools');
+    // A snippet too (D-306): its words are on every page that names it the moment they are saved.
+    assertEquals(['publish_page', 'save_menu', 'save_snippet', 'set_header_footer'], $publishing, 'the publishing tools');
 
     // And the matrix itself: every tool, by every key. One not listed to a key is refused by the
     // protocol before the tool is reached, and the site is as it was.
@@ -96,7 +97,7 @@ testBothDrivers('every tool answers to the keys it is listed to, and to no other
                 continue;
             }
             $before = mcpFootprint($db);
-            [$message, $headers] = modern('tools/call', ['name' => $name, 'arguments' => ['id' => 1, 'locale' => 'en', 'name' => 'Main', 'items' => [], 'small_print' => 'x', 'filename' => 'a.jpg', 'url' => 'https://example.com/a.jpg', 'set' => [], 'pages' => [1]]]);
+            [$message, $headers] = modern('tools/call', ['name' => $name, 'arguments' => ['id' => 1, 'locale' => 'en', 'name' => 'Main', 'items' => [], 'small_print' => 'x', 'filename' => 'a.jpg', 'url' => 'https://example.com/a.jpg', 'set' => [], 'pages' => [1], 'values' => ['en' => 'x']]]);
             $answer = json_decode(mcp($message, $key, $headers)->body, true);
             assertEquals(-32602, $answer['error']['code'] ?? null, "{$level} calling {$name}: refused");
             assertEquals($before, mcpFootprint($db), "{$level} calling {$name}: nothing changed");

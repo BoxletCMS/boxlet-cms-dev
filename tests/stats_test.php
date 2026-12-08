@@ -596,7 +596,8 @@ testBothDrivers('the screen credits DB-IP only while its database is in use, and
     writeMmdb(tmpPath('geo.mmdb'), STATS_NETWORKS);
     App\Modules\Stats\Geo::install($storage, tmpPath('geo.mmdb'));
     assertContains(e(t('stats.attribution')), dispatch('/admin/statistics')->body, 'the credit');
-    assertContains(e(t('stats.geo_in_use', ['date' => '2026-09-01'])), dispatch('/admin/statistics/settings')->body, 'the panel with one');
+    // Its build day as the admin writes a date, not as the file stores it (D-306).
+    assertContains(e(t('stats.geo_in_use', ['date' => App\Support\AdminLang::date(new DateTimeImmutable('2026-09-01'))])), dispatch('/admin/statistics/settings')->body, 'the panel with one');
 
     // Back at the maps' part, and said there, coloured as a refusal and read out as one (D-237:
     // it was said in the bar at the top, which the page, standing at this part, did not show).

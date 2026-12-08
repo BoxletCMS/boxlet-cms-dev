@@ -77,10 +77,11 @@ test('/en is locale detection, even if a page somehow has the slug "en"', functi
 // Managed nginx setups (CloudPanel among them) answer any URL ending in a static-file
 // extension from disk and never pass a miss to PHP, so such a route would 404 there.
 test('no route path ends in a file extension', function () {
-    $source = (string) file_get_contents(dirname(__DIR__) . '/app/bootstrap.php');
+    // The route table, in its own file since D-306.
+    $source = (string) file_get_contents(dirname(__DIR__) . '/app/routes.php');
     preg_match_all("~->(?:get|post)\('([^']+)'~", $source, $routes);
 
-    assertTrue(count($routes[1]) > 10, 'routes not found in bootstrap.php');
+    assertTrue(count($routes[1]) > 10, 'routes not found in routes.php');
     foreach ($routes[1] as $path) {
         assertTrue(!preg_match('~\.[A-Za-z0-9]+$~', $path), "route {$path} ends in a file extension");
     }

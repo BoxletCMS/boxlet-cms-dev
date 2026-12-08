@@ -25,7 +25,13 @@ testBothDrivers('the panel lists the languages, the main one first and marked, a
     assertEquals(['English', 'Hrvatski'], $names[1], 'the languages, in order');
     assertContains(e(t('languages.primary')), $body, 'the main language is not marked');
     // Offered: a language not on the site. Not offered: one that is.
-    assertContains('<option value="de">Deutsch (de)</option>', $body, 'German is not offered');
+    // Marked included where Boxlet carries the visitor's words (D-306), and only there.
+    assertContains('<option value="de">Deutsch (de) · ' . e(t('languages.included')) . '</option>', $body, 'German is not offered, or not marked included');
+    assertContains('<option value="pl">Polski (pl)</option>', $body, 'Polish, which Boxlet has no words in, is not offered unmarked');
+    assertContains(e(t('languages.add_hint')), $body, 'the hint saying what included means');
+    $included = strpos($body, '<optgroup label="' . e(t('languages.group_included')) . '">');
+    $other = strpos($body, '<optgroup label="' . e(t('languages.group_other')) . '">');
+    assertTrue($included !== false && $other !== false && $included < (int) strpos($body, 'value="de"') && (int) strpos($body, 'value="de"') < $other && $other < (int) strpos($body, 'value="pl"'), 'the included first, in a group of their own, then the rest');
     assertTrue(!str_contains($body, '<option value="hr">'), 'a language already on the site was offered again');
     // Croatian holds a page, so it can be switched off but not removed.
     assertTrue(!str_contains($body, 'languages/hr/delete'), 'a language holding a page offers removal');

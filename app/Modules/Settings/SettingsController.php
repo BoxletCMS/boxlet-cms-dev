@@ -227,6 +227,7 @@ final class SettingsController
                 'on' => LlmsTxt::on($this->db()),
                 'ownersOwn' => LlmsTxt::ownersOwn($this->publicPath()),
                 'exists' => is_file($this->publicPath() . '/llms.txt'),
+                'charsetLine' => LlmsTxt::needsCharsetLine($this->publicPath(), (string) ($_SERVER['SERVER_SOFTWARE'] ?? '')),
             ]],
             default => throw new \LogicException('No AI tab ' . $sub . '; the route admits only the tabs here.'),
         };

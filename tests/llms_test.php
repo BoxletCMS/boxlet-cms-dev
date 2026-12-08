@@ -109,3 +109,41 @@ testBothDrivers('an llms.txt the owner wrote is never replaced or removed', func
     assertEquals("# My own\n", (string) file_get_contents($root . '/llms.txt'), 'the owner\'s file after switching off');
     assertTrue(LlmsTxt::ownersOwn($root), 'the Settings panel is not told it is the owner\'s');
 });
+
+// D-307: a server that names no charset showed llms.txt's č and — as Windows-1252. Apache and
+// LiteSpeed are told by Boxlet's .htaccess; any other server, nginx above all, is given the line
+// for its configuration, and only when the file holds a letter past ASCII.
+test('the panel gives the nginx charset line only off Apache, and only when llms.txt needs it', function () {
+    $folder = sys_get_temp_dir() . '/boxlet-llms-charset-' . bin2hex(random_bytes(4));
+    mkdir($folder);
+    try {
+        assertTrue(!LlmsTxt::needsCharsetLine($folder, 'nginx/1.26'), 'no file');
+        file_put_contents($folder . '/llms.txt', "# Plain\n\n- [Home](/): A site in plain letters.\n");
+        assertTrue(!LlmsTxt::needsCharsetLine($folder, 'nginx/1.26'), 'nothing past ASCII');
+        file_put_contents($folder . '/llms.txt', "# Atelier\n\n- [Početna](/hr/): Studio — Zagreb\n");
+        assertTrue(LlmsTxt::needsCharsetLine($folder, 'nginx/1.26'), 'nginx, with č');
+        assertTrue(LlmsTxt::needsCharsetLine($folder, ''), 'a server that does not say');
+        assertTrue(!LlmsTxt::needsCharsetLine($folder, 'Apache/2.4.62 (Unix)'), 'Apache, told by .htaccess');
+        assertTrue(!LlmsTxt::needsCharsetLine($folder, 'LiteSpeed'), 'LiteSpeed, which reads .htaccess');
+    } finally {
+        @unlink($folder . '/llms.txt');
+        rmdir($folder);
+    }
+
+    adminSite('sqlite');
+    $root = sitemapRoot();
+    file_put_contents($root . '/llms.txt', "# Atelier\n\n- [Početna](/hr/): Studio\n\n" . LlmsTxt::MARK . "\n");
+    $was = $_SERVER['SERVER_SOFTWARE'] ?? null;
+    try {
+        $_SERVER['SERVER_SOFTWARE'] = 'nginx/1.26';
+        assertContains('charset utf-8;', dispatch('/admin/settings/ai/search')->body, 'nginx: the line is given');
+        $_SERVER['SERVER_SOFTWARE'] = 'Apache';
+        assertTrue(!str_contains(dispatch('/admin/settings/ai/search')->body, 'data-llms-charset'), 'Apache: no line');
+    } finally {
+        if ($was === null) {
+            unset($_SERVER['SERVER_SOFTWARE']);
+        } else {
+            $_SERVER['SERVER_SOFTWARE'] = $was;
+        }
+    }
+});

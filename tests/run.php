@@ -73,7 +73,9 @@ $seconds = [];
 // Whether a hang will be named (O-51): said once, so a log shows the guard was there.
 echo function_exists('pcntl_alarm')
     ? '  Each test is stopped and named after ' . (getenv('TEST_HANG_SECONDS') ?: '240') . "s without an answer.\n"
-    : "  No pcntl here: a test that hangs is not named.\n";
+    : "  No pcntl here: a test that hangs is not named.\n"
+        // On CI as an annotation too: the public API shows those, and not the log (O-51).
+        . (getenv('GITHUB_ACTIONS') === 'true' ? "::warning title=No hang watch::pcntl is missing, so a test that hangs is not named.\n" : '');
 foreach (TestSuite::$tests as [$name, $body]) {
     $group = strstr($name, ':', true) ?: $name;
     $startedAt = microtime(true);

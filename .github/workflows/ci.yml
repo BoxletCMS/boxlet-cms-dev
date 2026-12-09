@@ -67,7 +67,8 @@ jobs:
           # function_exists, so its absence is not fatal — but EXIF orientation is real
           # behaviour with a fixture that writes the segment byte by byte, and CI has never
           # once run that path. Stated as an extension of the instruction, not slipped in.
-          extensions: pdo, pdo_sqlite, pdo_mysql, mbstring, fileinfo, json, gd, imagick, exif
+          # pcntl for the hang watch in tests/run.php (O-51): asked for, not hoped for.
+          extensions: pdo, pdo_sqlite, pdo_mysql, mbstring, fileinfo, json, gd, imagick, exif, pcntl
           coverage: none
 
       - name: Validate composer.json
@@ -170,7 +171,8 @@ jobs:
           # The `:` prefix DISABLES an extension. Not listing gd was not enough: setup-php's
           # base build ships it anyway, and the proof step below caught the job pretending
           # to be a host without image support while having it.
-          extensions: pdo, pdo_sqlite, pdo_mysql, mbstring, fileinfo, json, :gd, :imagick
+          # pcntl for the hang watch in tests/run.php (O-51).
+          extensions: pdo, pdo_sqlite, pdo_mysql, mbstring, fileinfo, json, :gd, :imagick, pcntl
           coverage: none
 
       - name: Install dependencies
